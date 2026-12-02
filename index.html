@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StreamVault 18+ - Adult Video Streaming Platform</title>
+    <meta name="description" content="Production-grade adult video streaming platform with high quality playback and age verification." />
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              dark: {
+                900: '#0f0f0f',
+                800: '#1f1f1f',
+                700: '#2d2d2d',
+                600: '#3f3f3f',
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <!-- HLS.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+      body { background-color: #0f0f0f; color: #f1f1f1; font-family: system-ui, -apple-system, sans-serif; }
+      .shimmer {
+        background: linear-gradient(90deg, #1f1f1f 25%, #2d2d2d 50%, #1f1f1f 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+      }
+      @keyframes shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+      .blur-content { filter: blur(12px); pointer-events: none; user-select: none; }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col antialiased">
+
+    <!-- AGE GATE MODAL -->
+    <div id="age-gate" class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4">
+      <div class="bg-dark-800 border border-dark-700 rounded-2xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl">
+        <div class="w-16 h-16 bg-red-600/20 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+          18+
+        </div>
+        <h2 class="text-2xl font-bold mb-2">Age Verification Required</h2>
+        <p class="text-gray-400 text-sm mb-6">
+          This website contains age-restricted adult content. You must be at least 18 years of age (or the legal age of majority in your jurisdiction) to enter.
+        </p>
+        <div class="space-y-3">
+          <button id="btn-agree" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3 rounded-xl transition duration-200">
+            I am 18 or older - Enter
+          </button>
+          <button id="btn-exit" class="w-full bg-dark-700 hover:bg-dark-600 text-gray-300 font-semibold py-3 rounded-xl transition duration-200">
+            Exit
+          </button>
+        </div>
+        <p class="text-xs text-gray-500 mt-6">By entering, you certify that you wish to view age-restricted material and agree to our terms.</p>
+      </div>
+    </div>
+
+    <!-- MAIN APP WRAPPER (BLURRED UNTIL AGE VERIFIED) -->
+    <div id="app-wrapper" class="flex flex-col min-h-screen blur-content transition duration-300">
+      
+      <!-- HEADER -->
+      <header class="sticky top-0 z-40 bg-dark-900/90 backdrop-blur-md border-b border-dark-700 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <a href="#" class="flex items-center gap-2 text-xl font-bold text-red-500">
+            <svg class="w-8 h-8 fill-current" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            <span>StreamVault<span class="text-xs bg-red-600 text-white px-1.5 py-0.5 rounded ml-1">18+</span></span>
+          </a>
+        </div>
+
+        <!-- SEARCH BAR -->
+        <div class="flex-1 max-w-xl mx-4 hidden sm:block">
+          <form id="search-form" class="flex items-center">
+            <div class="relative w-full">
+              <input type="text" id="search-input" placeholder="Search videos..." class="w-full bg-dark-800 border border-dark-700 rounded-l-full py-2 px-4 text-sm focus:outline-none focus:border-red-500">
+            </div>
+            <button type="submit" class="bg-dark-700 border border-l-0 border-dark-700 px-5 py-2 rounded-r-full hover:bg-dark-600 text-gray-300 flex items-center justify-center">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <a href="admin.html" class="bg-dark-800 hover:bg-dark-700 border border-dark-700 text-sm font-medium px-3 py-1.5 rounded-lg flex items-center gap-2 transition">
+            <i data-lucide="shield" class="w-4 h-4 text-red-500"></i>
+            <span class="hidden md:inline">Admin Portal</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- HEADER BANNER AD SLOT -->
+      <div id="ad-slot-header_banner" class="w-full bg-dark-800/50 border-b border-dark-700/50 min-h-[60px] flex items-center justify-center overflow-hidden"></div>
+
+      <!-- MAIN CONTAINER -->
+      <main class="flex-1 container mx-auto px-4 py-6 max-w-7xl">
+        
+        <!-- VIEW: HOME -->
+        <div id="view-home" class="view-section">
+          <!-- TAGS BAR -->
+          <div id="tags-bar" class="flex items-center gap-2 overflow-x-auto pb-4 mb-6 scrollbar-none">
+            <button data-tag="" class="tag-btn whitespace-nowrap bg-white text-black text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">All</button>
+            <button data-tag="Trending" class="tag-btn whitespace-nowrap bg-dark-800 hover:bg-dark-700 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">Trending</button>
+            <button data-tag="Verified" class="tag-btn whitespace-nowrap bg-dark-800 hover:bg-dark-700 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">Verified</button>
+            <button data-tag="MP4" class="tag-btn whitespace-nowrap bg-dark-800 hover:bg-dark-700 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">MP4</button>
+            <button data-tag="HLS" class="tag-btn whitespace-nowrap bg-dark-800 hover:bg-dark-700 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">HLS</button>
+          </div>
+
+          <!-- VIDEO GRID -->
+          <div id="video-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+            <!-- Shimmer skeleton cards loaded initially -->
+            <div class="bg-dark-800 rounded-xl overflow-hidden border border-dark-700 animate-pulse">
+              <div class="w-full aspect-video shimmer"></div>
+              <div class="p-3 space-y-2">
+                <div class="h-4 bg-dark-700 rounded w-3/4"></div>
+                <div class="h-3 bg-dark-700 rounded w-1/2"></div>
+              </div>
+            </div>
+            <div class="bg-dark-800 rounded-xl overflow-hidden border border-dark-700 animate-pulse">
+              <div class="w-full aspect-video shimmer"></div>
+              <div class="p-3 space-y-2">
+                <div class="h-4 bg-dark-700 rounded w-3/4"></div>
+                <div class="h-3 bg-dark-700 rounded w-1/2"></div>
+              </div>
+            </div>
+            <div class="bg-dark-800 rounded-xl overflow-hidden border border-dark-700 animate-pulse">
+              <div class="w-full aspect-video shimmer"></div>
+              <div class="p-3 space-y-2">
+                <div class="h-4 bg-dark-700 rounded w-3/4"></div>
+                <div class="h-3 bg-dark-700 rounded w-1/2"></div>
+              </div>
+            </div>
+            <div class="bg-dark-800 rounded-xl overflow-hidden border border-dark-700 animate-pulse">
+              <div class="w-full aspect-video shimmer"></div>
+              <div class="p-3 space-y-2">
+                <div class="h-4 bg-dark-700 rounded w-3/4"></div>
+                <div class="h-3 bg-dark-700 rounded w-1/2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOAD MORE -->
+          <div class="mt-8 text-center">
+            <button id="load-more-btn" class="hidden bg-dark-800 hover:bg-dark-700 border border-dark-700 px-6 py-2.5 rounded-xl text-sm font-semibold transition">
+              Load More Videos
+            </button>
+          </div>
+        </div>
+
+        <!-- VIEW: WATCH -->
+        <div id="view-watch" class="view-section hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- LEFT MAIN PLAYER & DETAILS -->
+            <div class="lg:col-span-2 space-y-4">
+              <!-- PLAYER CONTAINER -->
+              <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-dark-700 shadow-xl group">
+                <video id="main-video" class="w-full h-full object-contain" controls preload="metadata"></video>
+                
+                <!-- Buffering / Loading Overlay -->
+                <div id="player-spinner" class="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-3 pointer-events-none transition opacity-0">
+                  <div class="w-10 h-10 border-4 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+                  <span id="player-status-text" class="text-xs font-medium text-gray-300">Buffering...</span>
+                </div>
+
+                <!-- Thin Buffering Progress Bar -->
+                <div id="buffering-bar" class="absolute bottom-0 left-0 right-0 h-1 bg-red-600 w-0 transition-all duration-150"></div>
+
+                <!-- Error State -->
+                <div id="player-error" class="absolute inset-0 bg-dark-900/90 flex flex-col items-center justify-center gap-3 p-6 text-center hidden">
+                  <i data-lucide="alert-triangle" class="w-12 h-12 text-red-500"></i>
+                  <p id="player-error-msg" class="text-sm text-gray-300">Failed to load video stream.</p>
+                  <button id="player-retry-btn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-semibold transition">Retry Video</button>
+                </div>
+              </div>
+
+              <!-- BELOW PLAYER AD SLOT -->
+              <div id="ad-slot-below_player" class="w-full bg-dark-800/40 border border-dark-700/50 rounded-xl min-h-[50px] flex items-center justify-center overflow-hidden"></div>
+
+              <!-- TITLE & STATS -->
+              <div class="space-y-3">
+                <h1 id="watch-title" class="text-xl sm:text-2xl font-bold"></h1>
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-dark-700 pb-4">
+                  <div class="flex items-center gap-4 text-xs text-gray-400">
+                    <span id="watch-views">0 views</span>
+                    <span>•</span>
+                    <span id="watch-date"></span>
+                  </div>
+                  <!-- VOTES & REPORT -->
+                  <div class="flex items-center gap-2">
+                    <div class="flex items-center bg-dark-800 border border-dark-700 rounded-full overflow-hidden">
+                      <button id="btn-like" class="flex items-center gap-1.5 px-4 py-1.5 hover:bg-dark-700 text-xs font-medium transition border-r border-dark-700">
+                        <i data-lucide="thumbs-up" class="w-4 h-4"></i>
+                        <span id="like-count">0</span>
+                      </button>
+                      <button id="btn-dislike" class="flex items-center gap-1.5 px-4 py-1.5 hover:bg-dark-700 text-xs font-medium transition">
+                        <i data-lucide="thumbs-down" class="w-4 h-4"></i>
+                        <span id="dislike-count">0</span>
+                      </button>
+                    </div>
+                    <button id="btn-report-modal" class="bg-dark-800 hover:bg-dark-700 border border-dark-700 p-2 rounded-full text-gray-400 hover:text-red-500 transition" title="Report Video">
+                      <i data-lucide="flag" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- DESCRIPTION -->
+                <div class="bg-dark-800/60 border border-dark-700/60 rounded-xl p-4 text-sm text-gray-300">
+                  <p id="watch-desc" class="whitespace-pre-line"></p>
+                </div>
+              </div>
+
+              <!-- COMMENTS SECTION -->
+              <div class="space-y-4 pt-4">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                  <i data-lucide="message-square" class="w-5 h-5 text-red-500"></i>
+                  <span>Comments</span>
+                  <span id="comments-count" class="text-xs bg-dark-700 px-2 py-0.5 rounded-full text-gray-400">0</span>
+                </h3>
+
+                <!-- COMMENT FORM -->
+                <form id="comment-form" class="space-y-3">
+                  <input type="text" id="comment-author" placeholder="Your Name or Nickname" class="w-full sm:w-64 bg-dark-800 border border-dark-700 rounded-lg py-2 px-3 text-sm focus:outline-none focus:border-red-500" required>
+                  <textarea id="comment-text" rows="2" placeholder="Add a public comment..." class="w-full bg-dark-800 border border-dark-700 rounded-lg p-3 text-sm focus:outline-none focus:border-red-500" required></textarea>
+                  <div class="flex justify-end">
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-lg text-xs transition">Comment</button>
+                  </div>
+                </form>
+
+                <!-- COMMENTS LIST -->
+                <div id="comments-list" class="space-y-3 pt-2">
+                  <!-- Dynamic comments -->
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT SIDEBAR: RELATED & ADS -->
+            <div class="space-y-6">
+              <!-- SIDEBAR AD SLOT -->
+              <div id="ad-slot-sidebar" class="w-full bg-dark-800/40 border border-dark-700/50 rounded-xl min-h-[250px] flex items-center justify-center overflow-hidden"></div>
+
+              <div class="space-y-4">
+                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Related Videos</h3>
+                <div id="related-videos" class="space-y-3">
+                  <!-- Dynamic related videos -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW: SEARCH RESULTS -->
+        <div id="view-search" class="view-section hidden space-y-4">
+          <h2 class="text-xl font-bold" id="search-query-title">Search Results</h2>
+          <div id="search-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+        </div>
+
+      </main>
+
+      <!-- FOOTER BANNER AD SLOT -->
+      <div id="ad-slot-footer_banner" class="w-full bg-dark-800/50 border-t border-dark-700/50 min-h-[60px] flex items-center justify-center overflow-hidden my-4"></div>
+
+      <!-- FOOTER -->
+      <footer class="bg-dark-900 border-t border-dark-700 py-8 px-4 text-center text-xs text-gray-500 space-y-4">
+        <div class="flex flex-wrap justify-center gap-6">
+          <button onclick="openStaticModal('terms')" class="hover:text-gray-300">Terms of Service</button>
+          <button onclick="openStaticModal('privacy')" class="hover:text-gray-300">Privacy Policy</button>
+          <button onclick="openStaticModal('takedown')" class="hover:text-gray-300">18 U.S.C. 2257 / Takedown</button>
+          <button onclick="openStaticModal('contact')" class="hover:text-gray-300">Contact Us</button>
+        </div>
+        <p>© 2026 StreamVault 18+. All performers were 18 years of age or older at the time of recording.</p>
+      </footer>
+
+    </div>
+
+    <!-- REPORT MODAL -->
+    <div id="report-modal" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 hidden">
+      <div class="bg-dark-800 border border-dark-700 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+        <h3 class="text-lg font-bold">Report Video</h3>
+        <form id="report-form" class="space-y-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Reason for report</label>
+            <select id="report-reason" class="w-full bg-dark-900 border border-dark-700 rounded-lg p-2 text-sm focus:outline-none focus:border-red-500">
+              <option value="Underage / 2257 Violation">Underage / 2257 Violation</option>
+              <option value="Non-consensual content">Non-consensual content</option>
+              <option value="Copyright infringement">Copyright infringement</option>
+              <option value="Spam or misleading">Spam or misleading</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeReportModal()" class="bg-dark-700 hover:bg-dark-600 px-4 py-2 rounded-lg text-xs font-medium">Cancel</button>
+            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-xs font-medium">Submit Report</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- STATIC MODAL (TERMS / PRIVACY / TAKEDOWN / CONTACT) -->
+    <div id="static-modal" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 hidden">
+      <div class="bg-dark-800 border border-dark-700 rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-4 shadow-2xl max-h-[80vh] overflow-y-auto">
+        <h3 id="static-modal-title" class="text-xl font-bold border-b border-dark-700 pb-3"></h3>
+        <div id="static-modal-body" class="text-sm text-gray-300 space-y-3 leading-relaxed"></div>
+        <div class="flex justify-end pt-4">
+          <button onclick="closeStaticModal()" class="bg-dark-700 hover:bg-dark-600 px-5 py-2 rounded-xl text-xs font-semibold">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIREBASE & APP SCRIPT -->
+    <script type="module">
+      // ==========================================
+      // FIREBASE CONFIG (Paste your Firebase config here)
+      // ==========================================
+      const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_AUTH_DOMAIN",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_STORAGE_BUCKET",
+        messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+        appId: "YOUR_APP_ID"
+      };
+
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+      import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+      import { getFirestore, collection, getDocs, doc, getDoc, updateDoc, addDoc, increment, query, where, orderBy, limit, startAfter, onSnapshot, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+      // Initialize Firebase
+      let app, auth, db;
+      try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        signInAnonymously(auth).catch(err => console.error("Anon auth error:", err));
+      } catch (e) {
+        console.warn("Firebase init pending configuration:", e);
+      }
+
+      // State
+      let currentUid = null;
+      let activeTag = "";
+      let searchQuery = "";
+      let currentVideoId = null;
+      let activePreviewVideo = null;
+      let hlsInstance = null;
+      let adConfigCache = {};
+
+      onAuthStateChanged(auth, user => {
+        if (user) currentUid = user.uid;
+      });
+
+      // Age Gate Logic
+      const ageGate = document.getElementById('age-gate');
+      const appWrapper = document.getElementById('app-wrapper');
+      
+      function checkAgeVerification() {
+        const verified = localStorage.getItem('sv_age_verified');
+        const verifiedTime = localStorage.getItem('sv_age_time');
+        const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+        
+        if (verified === 'true' && verifiedTime && (Date.now() - parseInt(verifiedTime) < thirtyDays)) {
+          ageGate.classList.add('hidden');
+          appWrapper.classList.remove('blur-content');
+          initApp();
+        } else {
+          ageGate.classList.remove('hidden');
+          appWrapper.classList.add('blur-content');
+        }
+      }
+
+      document.getElementById('btn-agree').addEventListener('click', () => {
+        localStorage.setItem('sv_age_verified', 'true');
+        localStorage.setItem('sv_age_time', Date.now().toString());
+        ageGate.classList.add('hidden');
+        appWrapper.classList.remove('blur-content');
+        initApp();
+      });
+
+      document.getElementById('btn-exit').addEventListener('click', () => {
+        window.location.href = 'https://www.google.com';
+      });
+
+      // Initialize App after age verification
+      function initApp() {
+        lucide.createIcons();
+        loadAds();
+        handleRoute();
+        window.addEventListener('hashchange', handleRoute);
+      }
+
+      // Load Ads
+      async function loadAds() {
+        if (!db) return;
+        try {
+          const snap = await getDocs(collection(db, 'ads'));
+          snap.forEach(docSnap => {
+            const data = docSnap.data();
+            adConfigCache[docSnap.id] = data;
+            renderAdSlot(docSnap.id, data);
+          });
+        } catch (e) {
+          console.error("Error loading ads:", e);
+        }
+      }
+
+      function renderAdSlot(slotId, data) {
+        const container = document.getElementById(`ad-slot-${slotId}`);
+        if (!container) return;
+        if (!data || !data.enabled) {
+          container.classList.add('hidden');
+          return;
+        }
+        container.classList.remove('hidden');
+        if (data.type === 'html' && data.htmlCode) {
+          container.innerHTML = `<iframe class="w-full border-0" sandbox="allow-scripts allow-popups allow-same-origin" srcdoc="<style>body{background:#111;color:#fff;margin:0;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:12px;}</style><div style='position:absolute;top:2px;right:4px;font-size:9px;color:#888;'>Ad</div>${data.htmlCode.replace(/"/g, '&quot;')}"></iframe>`;
+        } else if (data.type === 'image' && data.imageUrl) {
+          container.innerHTML = `<a href="${data.clickUrl || '#'}" target="_blank" class="relative block w-full h-full"><span class="absolute top-1 right-2 text-[9px] bg-black/60 text-gray-300 px-1 rounded z-10">Ad</span><img src="${data.imageUrl}" class="w-full h-full object-cover max-h-[90px]"></a>`;
+        }
+      }
+
+      // Hash Routing
+      function handleRoute() {
+        const hash = window.location.hash;
+        const viewHome = document.getElementById('view-home');
+        const viewWatch = document.getElementById('view-watch');
+        const viewSearch = document.getElementById('view-search');
+
+        viewHome.classList.add('hidden');
+        viewWatch.classList.add('hidden');
+        viewSearch.classList.add('hidden');
+
+        // Clean up HLS on route leave
+        if (hlsInstance) {
+          hlsInstance.destroy();
+          hlsInstance = null;
+        }
+        const mainVideo = document.getElementById('main-video');
+        mainVideo.pause();
+        mainVideo.src = '';
+
+        if (hash.startsWith('#watch?v=')) {
+          const vid = hash.replace('#watch?v=', '');
+          viewWatch.classList.remove('hidden');
+          loadWatchView(vid);
+        } else if (hash.startsWith('#search?q=')) {
+          const q = decodeURIComponent(hash.replace('#search?q=', ''));
+          viewSearch.classList.remove('hidden');
+          loadSearchView(q);
+        } else {
+          viewHome.classList.remove('hidden');
+          loadHomeVideos();
+        }
+        window.scrollTo(0, 0);
+      }
+
+      // Search Handler
+      document.getElementById('search-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const q = document.getElementById('search-input').value.trim();
+        if (q) {
+          window.location.hash = `#search?q=${encodeURIComponent(q)}`;
+        }
+      });
+
+      // Tags Handler
+      document.querySelectorAll('.tag-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tag-btn').forEach(b => {
+            b.classList.remove('bg-white', 'text-black');
+            b.classList.add('bg-dark-800', 'text-white');
+          });
+          btn.classList.remove('bg-dark-800', 'text-white');
+          btn.classList.add('bg-white', 'text-black');
+          activeTag = btn.getAttribute('data-tag');
+          loadHomeVideos();
+        });
+      });
+
+      // Load Home Videos
+      async function loadHomeVideos() {
+        const grid = document.getElementById('video-grid');
+        if (!db) {
+          grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-400">Please configure Firebase in the script block to load videos.</div>';
+          return;
+        }
+
+        try {
+          let qRef = query(collection(db, 'videos'), where('status', '==', 'approved'), orderBy('createdAt', 'desc'));
+          const snap = await getDocs(qRef);
+          let videos = [];
+          snap.forEach(d => videos.push({ id: d.id, ...d.data() }));
+
+          if (activeTag) {
+            if (activeTag === 'Trending') {
+              videos.sort((a, b) => (b.views || 0) - (a.views || 0));
+            } else if (activeTag === 'Verified') {
+              videos = videos.filter(v => v.verified || v.consentConfirmed);
+            } else if (activeTag === 'MP4' || activeTag === 'HLS') {
+              videos = videos.filter(v => v.type && v.type.toUpperCase() === activeTag);
+            }
+          }
+
+          renderVideoGrid(videos, grid);
+        } catch (e) {
+          console.error("Error loading home videos:", e);
+          grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-400">Error loading videos. Check console or Firestore indexes.</div>';
+        }
+      }
+
+      function renderVideoGrid(videos, container) {
+        if (videos.length === 0) {
+          container.innerHTML = '<div class="col-span-full text-center py-12 text-gray-400">No videos found.</div>';
+          return;
+        }
+
+        let html = '';
+        const inlineAdConfig = adConfigCache['grid_inline'] || { enabled: false, frequency: 6 };
+        const freq = parseInt(inlineAdConfig.frequency) || 6;
+
+        videos.forEach((video, index) => {
+          const timeAgo = video.createdAt ? timeSince(video.createdAt.toDate()) : 'Recently';
+          html += `
+            <div class="group bg-dark-800 rounded-xl overflow-hidden border border-dark-700 hover:border-red-500/50 transition duration-200 flex flex-col cursor-pointer" onclick="window.location.hash='#watch?v=${video.id}'">
+              <div class="relative w-full aspect-video bg-black overflow-hidden">
+                <img src="${video.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600'}" 
+                     class="w-full h-full object-cover transition duration-300 group-hover:scale-105" 
+                     loading="lazy" />
+                
+                <!-- Hover/Long-Press Preview Video -->
+                <video src="${video.url}" class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-300" muted loop playsinline preload="metadata" data-preview></video>
+                
+                <span class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">${video.type || 'MP4'}</span>
+              </div>
+              <div class="p-3.5 flex flex-col flex-1 justify-between">
+                <h4 class="text-sm font-semibold line-clamp-2 group-hover:text-red-400 transition">${escapeHtml(video.title || 'Untitled')}</h4>
+                <div class="flex items-center gap-2 text-xs text-gray-400 mt-2">
+                  <span>${video.views || 0} views</span>
+                  <span>•</span>
+                  <span>${timeAgo}</span>
+                </div>
+              </div>
+            </div>
+          `;
+
+          // Inject Inline Ad after every N cards if enabled
+          if (inlineAdConfig.enabled && (index + 1) % freq === 0) {
+            html += `
+              <div class="col-span-full bg-dark-800/60 border border-dark-700 rounded-xl p-3 flex items-center justify-center min-h-[100px] overflow-hidden">
+                ${inlineAdConfig.type === 'html' ? `<iframe class="w-full h-[90px] border-0" sandbox="allow-scripts allow-popups allow-same-origin" srcdoc="<style>body{background:#111;color:#fff;margin:0;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:11px;}</style><div style='position:absolute;top:2px;right:4px;font-size:9px;color:#888;'>Ad</div>${inlineAdConfig.htmlCode.replace(/"/g, '&quot;')}"></iframe>` : `<a href="${inlineAdConfig.clickUrl || '#'}" target="_blank" class="block w-full"><img src="${inlineAdConfig.imageUrl}" class="w-full h-[90px] object-cover rounded"></a>`}
+              </div>
+            `;
+          }
+        });
+
+        container.innerHTML = html;
+        initCardPreviews();
+      }
+
+      // Preview on Hover & Long Press
+      function initCardPreviews() {
+        document.querySelectorAll('#video-grid .group').forEach(card => {
+          const previewVideo = card.querySelector('video[data-preview]');
+          if (!previewVideo) return;
+
+          let longPressTimer;
+
+          card.addEventListener('mouseenter', () => {
+            if (activePreviewVideo && activePreviewVideo !== previewVideo) {
+              activePreviewVideo.pause();
+              activePreviewVideo.currentTime = 0;
+            }
+            activePreviewVideo = previewVideo;
+            previewVideo.play().catch(() => {});
+          });
+
+          card.addEventListener('mouseleave', () => {
+            previewVideo.pause();
+            previewVideo.currentTime = 0;
+            if (activePreviewVideo === previewVideo) activePreviewVideo = null;
+          });
+
+          card.addEventListener('touchstart', () => {
+            longPressTimer = setTimeout(() => {
+              if (activePreviewVideo && activePreviewVideo !== previewVideo) {
+                activePreviewVideo.pause();
+                activePreviewVideo.currentTime = 0;
+              }
+              activePreviewVideo = previewVideo;
+              previewVideo.play().catch(() => {});
+            }, 400);
+          }, { passive: true });
+
+          card.addEventListener('touchend', () => {
+            clearTimeout(longPressTimer);
+            previewVideo.pause();
+            previewVideo.currentTime = 0;
+          });
+        });
+      }
+
+      // Load Watch View
+      async function loadWatchView(videoId) {
+        currentVideoId = videoId;
+        const mainVideo = document.getElementById('main-video');
+        const spinner = document.getElementById('player-spinner');
+        const statusText = document.getElementById('player-status-text');
+        const bufferingBar = document.getElementById('buffering-bar');
+        const errorDiv = document.getElementById('player-error');
+        const errorMsg = document.getElementById('player-error-msg');
+        
+        errorDiv.classList.add('hidden');
+        spinner.classList.remove('opacity-0');
+        statusText.textContent = "Loading stream...";
+
+        if (!db) {
+          errorMsg.textContent = "Firebase is not configured.";
+          errorDiv.classList.remove('hidden');
+          spinner.classList.add('opacity-0');
+          return;
+        }
+
+        try {
+          // Increment views once per session
+          const sessionKey = `viewed_${videoId}`;
+          if (!sessionStorage.getItem(sessionKey)) {
+            sessionStorage.setItem(sessionKey, 'true');
+            await updateDoc(doc(db, 'videos', videoId), { views: increment(1) });
+          }
+
+          // Fetch Video Doc
+          const vDoc = await getDoc(doc(db, 'videos', videoId));
+          if (!vDoc.exists()) {
+            errorMsg.textContent = "Video not found or removed.";
+            errorDiv.classList.remove('hidden');
+            spinner.classList.add('opacity-0');
+            return;
+          }
+
+          const vData = vDoc.data();
+          document.getElementById('watch-title').textContent = vData.title || 'Untitled';
+          document.getElementById('watch-desc').textContent = vData.description || 'No description provided.';
+          document.getElementById('watch-views').textContent = `${(vData.views || 0)} views`;
+          document.getElementById('watch-date').textContent = vData.createdAt ? timeSince(vData.createdAt.toDate()) : '';
+
+          // Setup Player Source
+          setupPlayer(vData);
+          loadComments(videoId);
+          loadVotes(videoId);
+          loadRelatedVideos(vData.type);
+        } catch (e) {
+          console.error("Error loading watch view:", e);
+          errorMsg.textContent = "Failed to load video details.";
+          errorDiv.classList.remove('hidden');
+          spinner.classList.add('opacity-0');
+        }
+      }
+
+      function setupPlayer(vData) {
+        const mainVideo = document.getElementById('main-video');
+        const spinner = document.getElementById('player-spinner');
+        const statusText = document.getElementById('player-status-text');
+        const bufferingBar = document.getElementById('buffering-bar');
+        const errorDiv = document.getElementById('player-error');
+        const errorMsg = document.getElementById('player-error-msg');
+
+        mainVideo.poster = vData.thumbnail || '';
+        let retryCount = 0;
+
+        function playStream() {
+          spinner.classList.remove('opacity-0');
+          statusText.textContent = "Buffering...";
+
+          if (vData.type === 'HLS' || vData.url.endsWith('.m3u8')) {
+            if (Hls.isSupported()) {
+              if (hlsInstance) hlsInstance.destroy();
+              hlsInstance = new Hls();
+              hlsInstance.loadSource(vData.url);
+              hlsInstance.attachMedia(mainVideo);
+              hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                mainVideo.play().catch(() => {});
+              });
+              hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                if (data.fatal) {
+                  switch (data.type) {
+                    case Hls.ErrorTypes.NETWORK_ERROR:
+                      if (retryCount === 0) {
+                        retryCount++;
+                        hlsInstance.startLoad();
+                      } else {
+                        showPlayerError("Network error loading HLS stream.");
+                      }
+                      break;
+                    case Hls.ErrorTypes.MEDIA_ERROR:
+                      hlsInstance.recoverMediaError();
+                      break;
+                    default:
+                      showPlayerError("Fatal HLS stream error.");
+                      break;
+                  }
+                }
+              });
+            } else if (mainVideo.canPlayType('application/vnd.apple.mpegurl')) {
+              mainVideo.src = vData.url;
+              mainVideo.addEventListener('loadedmetadata', () => mainVideo.play().catch(() => {}));
+            } else {
+              showPlayerError("HLS playback not supported on this browser.");
+            }
+          } else {
+            mainVideo.src = vData.url;
+            mainVideo.load();
+            mainVideo.play().catch(() => {});
+          }
+        }
+
+        function showPlayerError(msg) {
+          spinner.classList.add('opacity-0');
+          errorMsg.textContent = msg;
+          errorDiv.classList.remove('hidden');
+        }
+
+        document.getElementById('player-retry-btn').onclick = () => {
+          errorDiv.classList.add('hidden');
+          retryCount = 0;
+          playStream();
+        };
+
+        mainVideo.onwaiting = () => {
+          spinner.classList.remove('opacity-0');
+          statusText.textContent = "Buffering...";
+        };
+
+        mainVideo.onplaying = () => {
+          spinner.classList.add('opacity-0');
+        };
+
+        mainVideo.ontimeupdate = () => {
+          if (mainVideo.duration) {
+            const pct = (mainVideo.currentTime / mainVideo.duration) * 100;
+            bufferingBar.style.width = `${pct}%`;
+          }
+        };
+
+        mainVideo.onerror = () => {
+          if (retryCount === 0) {
+            retryCount++;
+            setTimeout(playStream, 1000);
+          } else {
+            showPlayerError("Failed to load video. Please check the URL.");
+          }
+        };
+
+        playStream();
+      }
+
+      // Votes Handler
+      async function loadVotes(videoId) {
+        if (!currentUid || !db) return;
+        const likeCountEl = document.getElementById('like-count');
+        const dislikeCountEl = document.getElementById('dislike-count');
+        const btnLike = document.getElementById('btn-like');
+        const btnDislike = document.getElementById('btn-dislike');
+
+        const vDoc = await getDoc(doc(db, 'videos', videoId));
+        if (vDoc.exists()) {
+          likeCountEl.textContent = vDoc.data().likes || 0;
+          dislikeCountEl.textContent = vDoc.data().dislikes || 0;
+        }
+
+        const voteRef = doc(db, 'videos', videoId, 'votes', currentUid);
+        const voteSnap = await getDoc(voteRef);
+        if (voteSnap.exists()) {
+          const type = voteSnap.data().type;
+          if (type === 'like') btnLike.classList.add('text-red-500', 'bg-dark-700');
+          if (type === 'dislike') btnDislike.classList.add('text-red-500', 'bg-dark-700');
+        }
+
+        btnLike.onclick = () => handleVote(videoId, 'like');
+        btnDislike.onclick = () => handleVote(videoId, 'dislike');
+      }
+
+      async function handleVote(videoId, type) {
+        if (!currentUid || !db) return;
+        const voteRef = doc(db, 'videos', videoId, 'votes', currentUid);
+        const videoRef = doc(db, 'videos', videoId);
+        const voteSnap = await getDoc(voteRef);
+        const vSnap = await getDoc(videoRef);
+        let data = vSnap.data() || { likes: 0, dislikes: 0 };
+
+        const btnLike = document.getElementById('btn-like');
+        const btnDislike = document.getElementById('btn-dislike');
+        const likeCountEl = document.getElementById('like-count');
+        const dislikeCountEl = document.getElementById('dislike-count');
+
+        if (voteSnap.exists()) {
+          const existingType = voteSnap.data().type;
+          if (existingType === type) {
+            // Remove vote
+            await deleteDoc(voteRef);
+            await updateDoc(videoRef, { [type + 's']: increment(-1) });
+            if (type === 'like') btnLike.classList.remove('text-red-500', 'bg-dark-700');
+            if (type === 'dislike') btnDislike.classList.remove('text-red-500', 'bg-dark-700');
+            likeCountEl.textContent = Math.max(0, (data.likes || 1) - (type === 'like' ? 1 : 0));
+            dislikeCountEl.textContent = Math.max(0, (data.dislikes || 1) - (type === 'dislike' ? 1 : 0));
+          } else {
+            // Switch vote
+            await setDoc(voteRef, { type });
+            await updateDoc(videoRef, {
+              likes: increment(type === 'like' ? 1 : -1),
+              dislikes: increment(type === 'dislike' ? 1 : -1)
+            });
+            btnLike.classList.toggle('text-red-500', type === 'like');
+            btnLike.classList.toggle('bg-dark-700', type === 'like');
+            btnDislike.classList.toggle('text-red-500', type === 'dislike');
+            btnDislike.classList.toggle('bg-dark-700', type === 'dislike');
+            likeCountEl.textContent = (data.likes || 0) + (type === 'like' ? 1 : -1);
+            dislikeCountEl.textContent = (data.dislikes || 0) + (type === 'dislike' ? 1 : -1);
+          }
+        } else {
+          // New vote
+          await setDoc(voteRef, { type });
+          await updateDoc(videoRef, { [type + 's']: increment(1) });
+          if (type === 'like') {
+            btnLike.classList.add('text-red-500', 'bg-dark-700');
+            likeCountEl.textContent = (data.likes || 0) + 1;
+          } else {
+            btnDislike.classList.add('text-red-500', 'bg-dark-700');
+            dislikeCountEl.textContent = (data.dislikes || 0) + 1;
+          }
+        }
+      }
+
+      // Comments Handler
+      function loadComments(videoId) {
+        if (!db) return;
+        const listEl = document.getElementById('comments-list');
+        const countEl = document.getElementById('comments-count');
+
+        onSnapshot(query(collection(db, 'videos', videoId, 'comments'), orderBy('createdAt', 'desc')), snap => {
+          countEl.textContent = snap.size;
+          if (snap.empty) {
+            listEl.innerHTML = '<p class="text-xs text-gray-500">No comments yet. Be the first to comment!</p>';
+            return;
+          }
+          let html = '';
+          snap.forEach(docSnap => {
+            const c = docSnap.data();
+            const timeAgo = c.createdAt ? timeSince(c.createdAt.toDate()) : 'Just now';
+            html += `
+              <div class="bg-dark-800/80 border border-dark-700/80 rounded-xl p-3 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-gray-200">${escapeHtml(c.author)}</span>
+                  <span class="text-[10px] text-gray-500">${timeAgo}</span>
+                </div>
+                <p class="text-sm text-gray-300">${escapeHtml(c.text)}</p>
+              </div>
+            `;
+          });
+          listEl.innerHTML = html;
+        });
+      }
+
+      document.getElementById('comment-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentVideoId || !db) return;
+        const author = document.getElementById('comment-author').value.trim();
+        const text = document.getElementById('comment-text').value.trim();
+        if (!author || !text) return;
+
+        try {
+          await addDoc(collection(db, 'videos', currentVideoId, 'comments'), {
+            author,
+            text,
+            createdAt: serverTimestamp()
+          });
+          document.getElementById('comment-text').value = '';
+        } catch (e) {
+          console.error("Error adding comment:", e);
+          alert("Failed to post comment.");
+        }
+      });
+
+      // Related Videos
+      async function loadRelatedVideos(type) {
+        if (!db) return;
+        const container = document.getElementById('related-videos');
+        try {
+          const snap = await getDocs(query(collection(db, 'videos'), where('status', '==', 'approved'), limit(6)));
+          let html = '';
+          snap.forEach(d => {
+            if (d.id === currentVideoId) return;
+            const v = d.data();
+            html += `
+              <div class="flex gap-3 cursor-pointer group" onclick="window.location.hash='#watch?v=${d.id}'">
+                <div class="relative w-32 aspect-video bg-black rounded-lg overflow-hidden flex-shrink-0">
+                  <img src="${v.thumbnail || ''}" class="w-full h-full object-cover group-hover:scale-105 transition">
+                </div>
+                <div class="flex-1 flex flex-col justify-center">
+                  <h5 class="text-xs font-semibold line-clamp-2 group-hover:text-red-400 transition">${escapeHtml(v.title || 'Untitled')}</h5>
+                  <span class="text-[10px] text-gray-400 mt-1">${v.views || 0} views</span>
+                </div>
+              </div>
+            `;
+          });
+          container.innerHTML = html || '<p class="text-xs text-gray-500">No related videos.</p>';
+        } catch (e) {
+          console.error("Error loading related:", e);
+        }
+      }
+
+      // Search View
+      async function loadSearchView(q) {
+        document.getElementById('search-query-title').textContent = `Search Results for "${q}"`;
+        const grid = document.getElementById('search-grid');
+        if (!db) {
+          grid.innerHTML = '<p class="text-xs text-gray-500">Firebase not configured.</p>';
+          return;
+        }
+
+        try {
+          const snap = await getDocs(query(collection(db, 'videos'), where('status', '==', 'approved')));
+          let videos = [];
+          snap.forEach(d => {
+            const data = d.data();
+            if ((data.title && data.title.toLowerCase().includes(q.toLowerCase())) || 
+                (data.description && data.description.toLowerCase().includes(q.toLowerCase()))) {
+              videos.push({ id: d.id, ...data });
+            }
+          });
+          renderVideoGrid(videos, grid);
+        } catch (e) {
+          console.error("Error searching:", e);
+        }
+      }
+
+      // Report Modal
+      document.getElementById('btn-report-modal').onclick = () => {
+        document.getElementById('report-modal').classList.remove('hidden');
+      };
+      window.closeReportModal = () => {
+        document.getElementById('report-modal').classList.add('hidden');
+      };
+
+      document.getElementById('report-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentVideoId || !db) return;
+        const reason = document.getElementById('report-reason').value;
+        try {
+          await addDoc(collection(db, 'reports'), {
+            videoId: currentVideoId,
+            reason,
+            createdAt: serverTimestamp()
+          });
+          closeReportModal();
+          alert("Report submitted successfully.");
+        } catch (e) {
+          console.error("Error reporting:", e);
+          alert("Failed to submit report.");
+        }
+      });
+
+      // Static Modals (Terms, Privacy, Takedown, Contact)
+      const staticContent = {
+        terms: {
+          title: "Terms of Service",
+          body: "Welcome to StreamVault 18+. By accessing this platform, you certify that you are at least 18 years of age (or of legal age in your jurisdiction) and agree to abide by all applicable laws regarding adult content. All performers appearing on this site were 18 years of age or older at the time of creation."
+        },
+        privacy: {
+          title: "Privacy Policy",
+          body: "We respect your privacy. We use minimal cookies and anonymous identifiers solely for age verification, view counting, and voting preferences. We do not sell or share personal data with third parties."
+        },
+        takedown: {
+          title: "18 U.S.C. 2257 / Compliance & Takedown",
+          body: "All records required pursuant to 18 U.S.C. § 2257 and 28 C.F.R. 75 are maintained by the custodian of records of each respective content producer. StreamVault 18+ complies fully with all federal and international regulations. To submit a DMCA takedown notice or 2257 inquiry, please contact our designated compliance officer via the contact form with detailed verification."
+        },
+        contact: {
+          title: "Contact Us",
+          body: "For support, copyright takedowns, or compliance inquiries, reach out to our team at compliance@streamvault18.example or use our official reporting tools on each video."
+        }
+      };
+
+      window.openStaticModal = (type) => {
+        const item = staticContent[type];
+        if (!item) return;
+        document.getElementById('static-modal-title').textContent = item.title;
+        document.getElementById('static-modal-body').textContent = item.body;
+        document.getElementById('static-modal').classList.remove('hidden');
+      };
+      window.closeStaticModal = () => {
+        document.getElementById('static-modal').classList.add('hidden');
+      };
+
+      // Helper: Time Ago
+      function timeSince(date) {
+        const seconds = Math.floor((new Date() - date) / 1000);
+        let interval = seconds / 31536000;
+        if (interval > 1) return Math.floor(interval) + " years ago";
+        interval = seconds / 2592000;
+        if (interval > 1) return Math.floor(interval) + " months ago";
+        interval = seconds / 86400;
+        if (interval > 1) return Math.floor(interval) + " days ago";
+        interval = seconds / 3600;
+        if (interval > 1) return Math.floor(interval) + " hours ago";
+        interval = seconds / 60;
+        if (interval > 1) return Math.floor(interval) + " minutes ago";
+        return Math.floor(seconds) + " seconds ago";
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+      }
+
+      // Initial check on load
+      checkAgeVerification();
+    </script>
+  </body>
+</html>
